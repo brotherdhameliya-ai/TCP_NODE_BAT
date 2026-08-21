@@ -126,6 +126,7 @@ export default function Records() {
       qc.invalidateQueries(["records"]); qc.invalidateQueries(["stats"]);
       const r = res.data.result;
       if (r.skipped) toast(r.reason, "error");
+      else if (r.success === false) toast(r.error || "Failed to send email", "error");
       else toast(`✅ Email sent — ${r.count} records`);
     },
     onError: (e) => { setModal(null); toast(e.response?.data?.message || "Send failed", "error"); },
@@ -134,10 +135,11 @@ export default function Records() {
   const sendFiltered = useMutation({
     mutationFn: () => sendFilteredRecords({ emailStatus, timeRange, search }),
     onSuccess: (res) => {
-      setModal(null);
+      setModal(null); clearSelection();
       qc.invalidateQueries(["records"]); qc.invalidateQueries(["stats"]);
       const r = res.data.result;
       if (r.skipped) toast(r.reason, "error");
+      else if (r.success === false) toast(r.error || "Failed to send email", "error");
       else toast(`✅ Email sent — ${r.count} records`);
     },
     onError: (e) => { setModal(null); toast(e.response?.data?.message || "Send failed", "error"); },

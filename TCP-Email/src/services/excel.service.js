@@ -1,4 +1,8 @@
 const ExcelJS = require("exceljs");
+const fs = require("fs");
+const path = require("path");
+const archiver = require("archiver");
+const logger = require("../utils/logger");
 
 function pad(n) { return String(n).padStart(2, "0"); }
 
@@ -32,10 +36,13 @@ async function generateExcelBuffer(records) {
     cell.alignment = { vertical: "middle", horizontal: "center" };
   });
 
+  // Filter to include only Barcode records (where barcode exists and is not empty)
+  const barcodeRecords = records.filter(r => r.barcode && String(r.barcode).trim() !== "");
+
   // Add rows in chunks to keep memory bounded for large datasets
   const CHUNK = 500;
-  for (let i = 0; i < records.length; i += CHUNK) {
-    const chunk = records.slice(i, i + CHUNK);
+  for (let i = 0; i < barcodeRecords.length; i += CHUNK) {
+    const chunk = barcodeRecords.slice(i, i + CHUNK);
     chunk.forEach((r, idx) => {
       const row = ws.addRow({
         id:          r.id,
@@ -69,4 +76,38 @@ async function generateExcelBuffer(records) {
   return { buffer, fileName: getFileName() };
 }
 
-module.exports = { generateExcelBuffer };
+async function createImagesZip(records) {
+  return new Promise((resolve, reject) => {
+    const archive = archiver("zip", { zlib: { level: 6 } });
+    const chunks = [];
+
+    archive.on("data", (chunk) => chunks.push(chunk));
+    archive.on("error", reject);
+    archive.on("end", () => resolve(Buffer.concat(chunks)));
+
+    // Add each image file to the zip (NR-record images only)
+    records.forEach((record) => {
+      // NR records have no barcode
+      if (record.barcode && String(record.barcode).trim() !== "") return;
+
+      if (record.image) {
+        // If image is a full path, use it; otherwise construct path from folder_path
+        let imagePath = record.image;
+        if (!path.isAbsolute(imagePath) && record.folder_path) {
+          imagePath = path.join(record.folder_path, record.image);
+        }
+
+        if (fs.existsSync(imagePath)) {
+          const fileName = `Record_${record.id}_${path.basename(imagePath)}`;
+          archive.file(imagePath, { name: fileName });
+        } else {
+          logger.warn(`Image file not found: ${imagePath}`);
+        }
+      }
+    });
+
+    archive.finalize();
+  });
+}
+
+module.exports = { generateExcelBuffer, createImagesZip };

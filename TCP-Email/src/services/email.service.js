@@ -1,44 +1,11 @@
 const fs = require("fs");
 const path = require("path");
-const archiver = require("archiver");
 const { createTransporter } = require("../config/mailer");
 const { getUnsentRecords, markAsSent } = require("../models/message.model");
 const { getActiveRecipients, createEmailLog, getSmtpSettings } = require("../models/email.model");
 const buildEmailHtml = require("../utils/emailTemplate");
-const { generateExcelBuffer } = require("./excel.service");
+const { generateExcelBuffer, createImagesZip } = require("./excel.service");
 const logger = require("../utils/logger");
-
-// ── Create Zip Archive with Images ─────────────────────
-async function createImagesZip(records) {
-  return new Promise((resolve, reject) => {
-    const archive = archiver("zip", { zlib: { level: 6 } });
-    const chunks = [];
-
-    archive.on("data", (chunk) => chunks.push(chunk));
-    archive.on("error", reject);
-    archive.on("end", () => resolve(Buffer.concat(chunks)));
-
-    // Add each image file to the zip
-    records.forEach((record) => {
-      if (record.image) {
-        // If image is a full path, use it; otherwise construct path from folder_path
-        let imagePath = record.image;
-        if (!path.isAbsolute(imagePath) && record.folder_path) {
-          imagePath = path.join(record.folder_path, record.image);
-        }
-
-        if (fs.existsSync(imagePath)) {
-          const fileName = `Record_${record.id}_${path.basename(imagePath)}`;
-          archive.file(imagePath, { name: fileName });
-        } else {
-          logger.warn(`Image file not found: ${imagePath}`);
-        }
-      }
-    });
-
-    archive.finalize();
-  });
-}
 
 async function sendEmailReport(companyId = 1) {
   logger.info(`Email job triggered for Company ID ${companyId}`);

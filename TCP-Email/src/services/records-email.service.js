@@ -1,43 +1,10 @@
 const fs = require("fs");
 const path = require("path");
-const archiver = require("archiver");
 const { createTransporter } = require("../config/mailer");
 const { getSmtpSettings, getActiveRecipients, createEmailLog } = require("../models/email.model");
 const { getRecordsByIds, getRecordsByFilter } = require("../models/message.model");
-const { generateExcelBuffer } = require("./excel.service");
+const { generateExcelBuffer, createImagesZip } = require("./excel.service");
 const logger = require("../utils/logger");
-
-// ── Create Zip Archive with Images ─────────────────────
-async function createImagesZip(records) {
-  return new Promise((resolve, reject) => {
-    const archive = archiver("zip", { zlib: { level: 6 } });
-    const chunks = [];
-
-    archive.on("data", (chunk) => chunks.push(chunk));
-    archive.on("error", reject);
-    archive.on("end", () => resolve(Buffer.concat(chunks)));
-
-    // Add each image file to the zip
-    records.forEach((record) => {
-      if (record.image) {
-        // If image is a full path, use it; otherwise construct path from folder_path
-        let imagePath = record.image;
-        if (!path.isAbsolute(imagePath) && record.folder_path) {
-          imagePath = path.join(record.folder_path, record.image);
-        }
-
-        if (fs.existsSync(imagePath)) {
-          const fileName = `Record_${record.id}_${path.basename(imagePath)}`;
-          archive.file(imagePath, { name: fileName });
-        } else {
-          logger.warn(`Image file not found: ${imagePath}`);
-        }
-      }
-    });
-
-    archive.finalize();
-  });
-}
 
 function buildReportHtml({ records, totalCount, action }) {
   const preview  = records.slice(0, 20);
@@ -143,27 +110,35 @@ async function sendRecordsEmail({ records, action, companyId }) {
       attachments,
     });
 
-    await createEmailLog({
-      record_count:  records.length,
-      status:        "success",
-      date_from:     dateFrom,
-      date_to:       dateTo,
-      action,
-      recipients:    recipients.join(", "),
-    }, companyId);
+    try {
+      await createEmailLog({
+        record_count:  records.length,
+        status:        "success",
+        date_from:     dateFrom,
+        date_to:       dateTo,
+        action,
+        recipients:    recipients.join(", "),
+      }, companyId);
+    } catch (logErr) {
+      logger.error(`[${action}] Failed to create email log (success): ${logErr.message}`);
+    }
 
     logger.info(`[${action}] Email sent: ${records.length} records → ${recipients.join(", ")} for Company ID ${companyId}`);
     return { success: true, count: records.length, recipients };
   } catch (err) {
-    await createEmailLog({
-      record_count:  records.length,
-      status:        "failed",
-      error_message: err.message,
-      date_from:     dateFrom,
-      date_to:       dateTo,
-      action,
-      recipients:    recipients.join(", "),
-    }, companyId);
+    try {
+      await createEmailLog({
+        record_count:  records.length,
+        status:        "failed",
+        error_message: err.message,
+        date_from:     dateFrom,
+        date_to:       dateTo,
+        action,
+        recipients:    recipients.join(", "),
+      }, companyId);
+    } catch (logErr) {
+      logger.error(`[${action}] Failed to create email log (failed): ${logErr.message}`);
+    }
     logger.error(`[${action}] Email failed for Company ID ${companyId}: ${err.message}`);
     return { success: false, error: err.message };
   }

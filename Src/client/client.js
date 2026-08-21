@@ -68,7 +68,7 @@ function connectOne(userId, host, port) {
       // If no | is present, the full text is the identifier; barcode = the full text (NR value).
       const pipeIdx   = text.indexOf("|");
       const identifier = pipeIdx === -1 ? text : text.substring(0, pipeIdx);
-      const barcode    = pipeIdx === -1 ? text : text.substring(pipeIdx + 1);
+      const barcode    = pipeIdx === -1 ? null : text.substring(pipeIdx + 1);
 
       // Look up folder_path for this user
       const [[config]] = await db.execute(

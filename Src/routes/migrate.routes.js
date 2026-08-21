@@ -259,6 +259,7 @@ async function runTcpEmailSchema(pool, log) {
   await addColIfMissing("tcp_messages",        "port",        "SMALLINT UNSIGNED NULL");
   await addColIfMissing("tcp_messages",        "image",       "VARCHAR(500) NULL");
   await addColIfMissing("tcp_messages",        "folder_path", "VARCHAR(500) NULL");
+  await addColIfMissing("tcp_messages",        "barcode",     "TEXT NULL COMMENT 'Barcode data parsed from TCP message after |, multiple values stored as |'");
   await addColIfMissing("email_logs",          "company_id",  "INT NOT NULL DEFAULT 1");
   await addColIfMissing("email_schedules",     "company_id",  "INT NOT NULL DEFAULT 1");
   await addColIfMissing("email_recipients",    "company_id",  "INT NOT NULL DEFAULT 1");

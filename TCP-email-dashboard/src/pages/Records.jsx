@@ -230,6 +230,7 @@ export default function Records() {
                     <th className="px-4 py-3 font-semibold w-20">ID</th>
                     <th className="px-4 py-3 font-semibold w-44">Received At</th>
                     <th className="px-4 py-3 font-semibold">Message</th>
+                    <th className="px-4 py-3 font-semibold">Barcode</th>
                     <th className="px-4 py-3 font-semibold w-20">Port</th>
                     <th className="px-4 py-3 font-semibold">Image</th>
                     <th className="px-4 py-3 font-semibold w-24">Status</th>
@@ -259,6 +260,16 @@ export default function Records() {
                           <span className="block truncate group-hover:whitespace-normal group-hover:break-words transition-all">
                             {r.message}
                           </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {r.barcode
+                            ? r.barcode.split("|").map((b, i) => (
+                                <span key={i} className="inline-flex items-center mr-1 mb-1 px-2 py-0.5 rounded-full text-xs font-medium bg-violet-50 text-violet-700 border border-violet-100">
+                                  {b.trim()}
+                                </span>
+                              ))
+                            : <span className="text-slate-400 text-xs">—</span>
+                          }
                         </td>
                         <td className="px-4 py-3">
                           {r.port ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">{r.port}</span> : <span className="text-slate-400 text-xs">—</span>}

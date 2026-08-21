@@ -18,6 +18,7 @@ async function generateExcelBuffer(records) {
     { header: "ID",          key: "id",          width: 12 },
     { header: "Received At", key: "received_at", width: 22 },
     { header: "Message",     key: "message",     width: 60 },
+    { header: "Barcode",     key: "barcode",     width: 40 },
   ];
 
   // Style header row
@@ -40,6 +41,7 @@ async function generateExcelBuffer(records) {
         id:          r.id,
         received_at: r.received_at ? new Date(r.received_at).toLocaleString() : "",
         message:     r.message,
+        barcode:     r.barcode ? String(r.barcode).replace(/\|/g, " | ") : "",
       });
 
       // Alternate row shading
@@ -61,7 +63,7 @@ async function generateExcelBuffer(records) {
   }
 
   ws.getRow(1).height = 20;
-  ws.autoFilter = { from: "A1", to: "C1" };
+  ws.autoFilter = { from: "A1", to: "D1" };
 
   const buffer = await wb.xlsx.writeBuffer();
   return { buffer, fileName: getFileName() };

@@ -49,6 +49,7 @@ function buildReportHtml({ records, totalCount, action }) {
       <td style="padding:7px 10px;border:1px solid #e2e8f0;font-size:12px">${r.id}</td>
       <td style="padding:7px 10px;border:1px solid #e2e8f0;font-size:12px">${r.received_at ? new Date(r.received_at).toLocaleString() : ""}</td>
       <td style="padding:7px 10px;border:1px solid #e2e8f0;font-size:12px;max-width:360px;word-break:break-word">${r.message}</td>
+      <td style="padding:7px 10px;border:1px solid #e2e8f0;font-size:12px;max-width:280px;word-break:break-word">${r.barcode ? String(r.barcode).replace(/\|/g, ' | ') : '—'}</td>
     </tr>`).join("");
 
   return `<!DOCTYPE html>
@@ -81,6 +82,7 @@ function buildReportHtml({ records, totalCount, action }) {
             <th style="padding:9px 10px;border:1px solid #e2e8f0;text-align:left">ID</th>
             <th style="padding:9px 10px;border:1px solid #e2e8f0;text-align:left">Received At</th>
             <th style="padding:9px 10px;border:1px solid #e2e8f0;text-align:left">Message</th>
+            <th style="padding:9px 10px;border:1px solid #e2e8f0;text-align:left">Barcode</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>

@@ -192,6 +192,7 @@ async function initSchema() {
   await addColumnIfNotExists("tcp_messages", "port", "SMALLINT UNSIGNED NULL");
   await addColumnIfNotExists("tcp_messages", "image", "VARCHAR(500) NULL");
   await addColumnIfNotExists("tcp_messages", "folder_path", "VARCHAR(500) NULL");
+  await addColumnIfNotExists("tcp_messages", "barcode", "TEXT NULL COMMENT 'Barcode data parsed from TCP message after |, multiple values stored as |'");
   await addColumnIfNotExists("user_tcp_configs", "folder_path", "VARCHAR(500) NULL");
   await addColumnIfNotExists("email_logs", "company_id", "INT NOT NULL DEFAULT 1");
   await addColumnIfNotExists("email_schedules", "company_id", "INT NOT NULL DEFAULT 1");

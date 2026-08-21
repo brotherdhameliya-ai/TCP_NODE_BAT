@@ -6,6 +6,7 @@ function buildEmailHtml({ records, dateFrom, dateTo }) {
         <td style="padding:8px 12px;border:1px solid #e5e7eb">${r.id}</td>
         <td style="padding:8px 12px;border:1px solid #e5e7eb">${r.received_at}</td>
         <td style="padding:8px 12px;border:1px solid #e5e7eb;max-width:400px;word-break:break-word">${r.message}</td>
+        <td style="padding:8px 12px;border:1px solid #e5e7eb;max-width:300px;word-break:break-word">${r.barcode ? String(r.barcode).replace(/\|/g, ' | ') : '—'}</td>
       </tr>`
     )
     .join("");
@@ -32,6 +33,7 @@ function buildEmailHtml({ records, dateFrom, dateTo }) {
             <th style="padding:10px 12px;border:1px solid #e5e7eb;text-align:left">ID</th>
             <th style="padding:10px 12px;border:1px solid #e5e7eb;text-align:left">Received At</th>
             <th style="padding:10px 12px;border:1px solid #e5e7eb;text-align:left">Message</th>
+            <th style="padding:10px 12px;border:1px solid #e5e7eb;text-align:left">Barcode</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>

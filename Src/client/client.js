@@ -61,29 +61,39 @@ function connectOne(userId, host, port) {
     logger.info(`[User:${userId}][${host}:${port}] ${text}`);
     console.log(`📩 [User:${userId}][${port}]`, text);
     try {
+      // ── Parse barcode from message ─────────────────────────────────────
+      // Format: <identifier>|<barcode1>|<barcode2>|...
+      // The identifier (before first |) is used for image-file matching.
+      // Everything after the first | is the barcode string (stored as-is with |).
+      // If no | is present, the full text is the identifier; barcode = the full text (NR value).
+      const pipeIdx   = text.indexOf("|");
+      const identifier = pipeIdx === -1 ? text : text.substring(0, pipeIdx);
+      const barcode    = pipeIdx === -1 ? text : text.substring(pipeIdx + 1);
+
       // Look up folder_path for this user
       const [[config]] = await db.execute(
         "SELECT folder_path FROM user_tcp_configs WHERE user_id = ? AND host = ? AND port = ? LIMIT 1",
         [userId, host, Number(port)]
       );
       const folderPath = config?.folder_path || null;
-      const matchedImage = await findMatchingImage(folderPath, text);
+      const matchedImage = await findMatchingImage(folderPath, identifier);
       if (matchedImage)
         logger.info(`[User:${userId}][${port}] Image matched: ${matchedImage}`);
       else if (folderPath)
-        logger.info(`[User:${userId}][${port}] No image match for "${text}" in ${folderPath}`);
+        logger.info(`[User:${userId}][${port}] No image match for "${identifier}" in ${folderPath}`);
 
-      console.log(`🗂️  [User:${userId}][${port}] folder_path=${folderPath} | matched=${matchedImage}`);
+      console.log(`🗂️  [User:${userId}][${port}] folder_path=${folderPath} | matched=${matchedImage} | barcode=${barcode}`);
 
       await db.execute(
-        "INSERT INTO tcp_messages (message, company_id, port, image, folder_path) VALUES (?, 1, ?, ?, ?)",
-        [text, Number(port), matchedImage, folderPath]
+        "INSERT INTO tcp_messages (message, company_id, port, image, folder_path, barcode) VALUES (?, 1, ?, ?, ?, ?)",
+        [text, Number(port), matchedImage, folderPath, barcode]
       );
-      logger.info(`[User:${userId}][${port}] Saved to tcp_messages image=${matchedImage}`);
+      logger.info(`[User:${userId}][${port}] Saved to tcp_messages image=${matchedImage} barcode=${barcode}`);
     } catch (e) {
       logger.error(`[User:${userId}][${port}] DB ERROR: ${e.message}`);
     }
   });
+
 
   socket.on("end", () => {
     logger.info(`[User:${userId}][${host}:${port}] server ended connection`);
